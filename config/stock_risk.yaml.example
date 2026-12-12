@@ -1,0 +1,23 @@
+version: stock-risk-v3
+levels: {watch: 40, block: 60, maximum_score: 100}
+quality_bounds: {maximum_liability: 1.5, maximum_absolute_margin: 1.0}
+required_quality_fields: [roe_avg, gp_margin, current_ratio, liability_to_asset, cfo_to_np]
+require_beneish: true
+red_flags:
+  r1_cfo_np_low: {col: cfo_to_np, op: lt, val: 0.5, weight: 20, desc: '现金流/净利 < 0.5：利润缺现金支撑'}
+  r1_cfo_np_high: {col: cfo_to_np, op: gt, val: 2.0, weight: 10, desc: '现金流/净利 > 2.0：异常高'}
+  r2_high_liab: {col: liability_to_asset, op: gt, val: 0.70, weight: 15, desc: '资产负债率 > 70%：偿债压力大'}
+  r3_low_current: {col: current_ratio, op: lt, val: 1.0, weight: 15, desc: '流动比率 < 1.0：短期偿付危机'}
+  r4_roe_no_cfo: {col: cfo_to_np, op: lt, val: 0.0, weight: 25, requires_positive_roe: true, desc: 'ROE>0 但经营现金流为负'}
+  r5_high_gp: {col: gp_margin, op: gt, val: 0.95, weight: 15, desc: '毛利率 > 95%：需核实'}
+  r6_beneish_high: {beneish_level: HIGH, weight: 30, desc: 'Beneish M > -1.78：财务操纵高嫌疑'}
+  r6_beneish_watch: {beneish_level: WATCH, weight: 15, desc: 'Beneish M ∈ (-2.22, -1.78]：财务操纵中嫌疑'}
+beneish:
+  # Pure existing degraded formula; inputs must come from the same PIT snapshot.
+  high: -1.78
+  watch: -2.22
+  ratio_minimum: 0.0
+  ratio_maximum: 10.0
+  maximum_roe: 0.5
+  maximum_tata: 1.0
+  required_components: [gmi, lvgi, sgi, tata]

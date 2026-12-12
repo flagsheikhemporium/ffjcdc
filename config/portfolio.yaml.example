@@ -1,0 +1,264 @@
+# 审批、新持仓及止损监控的唯一规则来源；已有 stop_plan 快照保留原规则。
+# 数值迁自 type_stop_rules 的有效规则；event 使用原字典最后一项。
+# ATR 为入场日前已知的14期简单平均真实波幅；倍率仍为原3倍，缺历史不估算。
+# 旧 stop_defaults/stop_matrix 不再作为第二套隐式规则；本地覆盖写入 stop_rules。
+stop_rules:
+  version: type-rules-2026-08-10-v1
+  default:
+    stop_loss_pct: 0.07
+    time_stop_weeks: 8
+    time_stop_min_gain: 0.0
+    max_drawdown_pct: 0.12
+    trailing_ma: null
+    logic_fail_rules: []
+    desc: 通用 7% 硬止损
+  types:
+    value:
+      stop_loss_pct: null
+      time_stop_weeks: 26
+      time_stop_min_gain: 0.0
+      max_drawdown_pct: 0.15
+      trailing_ma: null
+      logic_fail_rules:
+      - name: 财务证伪
+        rule: 下期财报 ROE 转负（<0）
+        action: 立即卖出
+        detector: roe_negative
+        threshold: 0.0
+      - name: 估值陷阱
+        rule: PB 继续走低但 ROE 同时恶化
+        action: 卖出
+      desc: 财务证伪/估值陷阱触发即离场 · 6 个月未修复离场 · 回撤超 15% 离场
+    revalue:
+      stop_loss_pct: null
+      time_stop_weeks: 13
+      time_stop_min_gain: 0.0
+      max_drawdown_pct: 0.12
+      trailing_ma: 20
+      logic_fail_rules:
+      - name: 业绩证伪
+        rule: 下期净利同比 <20%（增速掉头；B-8 后升级 SUE<0）
+        action: 立即卖出
+      - name: 估值兑现
+        rule: PE 分位 >80%（重估到位）
+        action: 止盈卖出
+      desc: 业绩证伪触发即离场 · 估值兑现止盈 · 13 周未兑现离场 · 回撤超 12% 离场
+    quality_gap:
+      stop_loss_pct: null
+      time_stop_weeks: 26
+      time_stop_min_gain: 0.0
+      max_drawdown_pct: null
+      trailing_ma: null
+      logic_fail_rules:
+      - name: 质量破位
+        rule: ROE 跌破 10%（年化）
+        action: 卖出
+      - name: 现金流恶化
+        rule: CFO/净利润 <0（利润无现金支撑）
+        action: 卖出
+      desc: 质量破位（ROE<10%/现金流恶化）触发即离场 · 26 周未修复离场 · 回撤超 20% 离场
+    pv_consensus:
+      stop_loss_pct: null
+      time_stop_weeks: 8
+      time_stop_min_gain: 0.05
+      max_drawdown_pct: null
+      trailing_ma: 20
+      logic_fail_rules:
+      - name: 共识瓦解
+        rule: 量价五强命中数 <4
+        action: 卖出
+      - name: 量价背离
+        rule: 缩量上涨（量能 <5日均 60%）
+        action: 预警
+      desc: 共识瓦解（五强命中<4）触发即卖 · 量价背离预警 · 跌破 MA20 关注
+    event:
+      stop_loss_pct: 0.06
+      time_stop_weeks: 4
+      time_stop_min_gain: 0.0
+      max_drawdown_pct: 0.1
+      trailing_ma: null
+      logic_fail_rules:
+      - name: 资金流逆转
+        rule: 行业资金流连续 3 日净流出
+        action: 卖出
+      - name: 事件兑现
+        rule: 政策/事件落地后冲高回落
+        action: 止盈卖出
+      - name: 事件证伪
+        rule: 公告不及预期/事件取消
+        action: 立即离场（与盈亏无关）
+      - name: 涨停诱多
+        rule: 换手>50% 涨停或尾盘板（FS-3）
+        action: 不参与
+      desc: 6% 硬止损（事件短促）+ 资金流逆转止损 + 事件证伪立即离场 + 4 周时间止损
+    breakout:
+      stop_loss_pct: 0.1
+      time_stop_weeks: 4
+      time_stop_min_gain: 0.0
+      max_drawdown_pct: 0.1
+      pivot_check_pct: 0.08
+      trailing_ma: 10
+      fake_exit_levels:
+      - level: 1
+        rule: 收盘跌破突破位（前高/颈线）
+        action: 减仓 50%，观察 2 日
+      - level: 2
+        rule: 跌破启动 K 线最低点
+        action: 清仓 100%（支点信号失效）
+      - level: 3
+        rule: MA60 拐头向下 + 放量下跌
+        action: 清仓（趋势确认）
+      anti_hunt:
+        avoid_round_numbers: true
+        buffer_pct: 0.01
+        close_based: true
+      logic_fail_rules:
+      - name: 假突破确认
+        rule: 收盘跌破突破点 2%（T+3~T+5 确认）
+        action: 强制卖出
+      - name: 量能衰竭
+        rule: 突破日量比>1.5 但 T+2 缩量>30%
+        action: 预警减仓
+        detector: volume_ratio_below
+        period: 20
+        threshold: 0.7
+        level: WATCH
+      - name: 冲高回落
+        rule: 突破日长上影（上影/实体>1.5）
+        action: 降级
+      - name: 坟包形态
+        rule: 近30日 尖顶+连阴+平底（FS-1）
+        action: 30日黑名单
+      - name: 无量突破
+        rule: 突破日量<1.5×5日均量（FS-12）
+        action: 不入池
+      desc: 强制 10% 最大回撤 + 突破点下方 8% + 假突破三级退出（预警→清仓→确认）+ 防猎杀
+    reversal:
+      stop_loss_pct: null
+      atr_stop_mult: 3.0
+      time_stop_weeks: 3
+      time_stop_min_gain: 0.03
+      max_drawdown_pct: null
+      trailing_ma: null
+      ma60_gate: true
+      logic_fail_rules:
+      - name: 反转失效
+        rule: 跌破入场前 60 日低点（创新低）
+        action: 立即卖出
+      - name: 动量再转负
+        rule: 20 日动量重新 <0
+        action: 卖出
+        detector: momentum_negative
+        period: 20
+        threshold: 0.0
+      - name: 反弹无量
+        rule: 反弹 5 日量能 <前期均量 70%
+        action: 预警
+      - name: MA60 判据
+        rule: MA60 向下时超跌=接飞刀（FS-11）
+        action: 否决买入
+      desc: ATR 3× 宽止损 · 3 周未反弹离场 · 创新低/动量转负即卖 · MA60 向下否决买入
+    unknown:
+      stop_loss_pct: null
+      time_stop_weeks: 8
+      time_stop_min_gain: 0.0
+      max_drawdown_pct: 0.15
+      trailing_ma: null
+      logic_fail_rules: []
+      desc: 旧持仓类型不可确定：15%保护线及8周时间检查；需人工复核
+  atr_period: 14
+  atr_basis: before_entry
+  score_adjustments:
+    high_min: 80
+    high_multiplier: 1.2
+    low_below: 65
+    low_multiplier: 0.85
+    round_digits: 2
+  monitor:
+    lookback_bars: 2000
+    position_statuses:
+    - holding
+    price_watch_fraction: 0.5
+    support_ma: 20
+    support_buffer_pct: 0.01
+    demo_positions:
+    - code: 000001.SZ
+      name: 平安银行
+      status: holding
+      entry_price: 12.0
+      entry_date: '2026-07-20'
+      otype: breakout
+      score: 75
+    - code: 600519.SH
+      name: 贵州茅台
+      status: holding
+      entry_price: 1400.0
+      entry_date: '2025-10-01'
+      otype: revalue
+      score: 70
+    - code: 000650.SZ
+      name: 仁和药业
+      status: holding
+      entry_price: null
+      entry_date: '2026-08-10'
+      otype: null
+      score: null
+
+# 独立止盈检查。target_pct 保留既有执行口径：相对买入价的绝对收益阈值，
+# 不将它乘以估值空间；这里只迁配置，不改变原矩阵数值或触发先后顺序。
+take_profit:
+  position_statuses: [holding, over_limit]
+  lookback_bars: 120
+  minimum_bars: 5
+  time_return_ceiling: 0.05
+  default:
+    target_pct: 0.50
+    pullback_pct: 0.08
+    time_weeks: 10
+    note: 默认止盈
+  rules:
+    value:
+      target_pct: 0.70
+      pullback_pct: 0.10
+      time_weeks: 13
+      note: 厚安全垫长持，70%兑现
+    quality_gap:
+      target_pct: 0.70
+      pullback_pct: 0.10
+      time_weeks: 13
+      note: 质量修复，70%兑现
+    revalue:
+      target_pct: 0.60
+      pullback_pct: 0.08
+      time_weeks: 13
+      note: 重估兑现 60%
+    event:
+      target_pct: 0.60
+      pullback_pct: 0.08
+      time_weeks: 8
+      note: 事件驱动落袋快
+    pv_consensus:
+      target_pct: 0.50
+      pullback_pct: 0.08
+      time_weeks: 12
+      note: 量价共识 50%兑现
+    breakout:
+      target_pct: 0.40
+      pullback_pct: 0.06
+      time_weeks: 8
+      note: 突破环境敏感，落袋快
+    reversal:
+      target_pct: 0.35
+      pullback_pct: 0.06
+      time_weeks: 6
+      note: 反弹兑现 35%
+    tech_sentiment:
+      target_pct: 0.20
+      pullback_pct: 0.06
+      time_weeks: 4
+      note: 短线见光死，20%即走
+  # 演示持仓来自配置，运行时仅读取对应行情，绝不创建真实持仓。
+  demo_positions:
+    - {code: 600221.SH, name: 海航控股, otype: revalue, entry_date: '2026-07-15', entry_price: null}
+    - {code: 002818.SZ, name: 富森美, otype: revalue, entry_date: '2026-07-01', entry_price: 12.5}
+    - {code: 688111.SH, name: 金山办公, otype: value, entry_date: '2026-05-10', entry_price: null}

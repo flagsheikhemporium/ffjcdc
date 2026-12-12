@@ -1,0 +1,78 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+# ---- 环境 ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# ---- 本地配置（含真实密钥，勿提交） ----
+config/*.yaml
+config/*.json
+harness/home/.credentials.yaml
+
+# ---- HARNESS 运行时与用户数据 ----
+harness/node_modules/
+harness/home/sessions/
+harness/home/storages/
+harness/home/profiles/web/node_modules/
+harness/home/.anonymous-user-id
+harness/home/.credentials.yaml
+# ★2026-09-06 R4：牛散对话历史/归档会话（用户数据，勿提交）
+harness/home/quantapi*.json
+
+# ---- 数据（Tushare 协议：不得再分发；请自行获取） ----
+data/cache/
+data/factorpool/*
+!data/factorpool/core/
+data/factorpool/core/*
+!data/factorpool/core/__init__.py
+!data/factorpool/core/scheduler.py
+data/trash/
+data_m_dir/
+data/minute/
+*.db
+*.sqlite
+*.parquet
+*.xlsx
+
+# ---- 运行产物 ----
+logs/
+output/
+report/*
+# ★2026-09-10：report/daily_signal.py 已开源重实现（同源聚合今日信号），随源码分发；
+#   其余看板生成器（dashboard_* 等）仍为外包包，继续排除。
+#   注意：必须用 report/*（而非 report/）——否则父目录整体被忽略，下述例外放行不生效。
+!report/__init__.py
+!report/daily_signal.py
+deck/dashboard_*_20*.html
+deck/*.json
+# ★2026-09-06 R4：历史快照（含行情数据快照，数据边界——不进公开仓库）
+deck/archive_old/
+deck/portal_*.html
+deck/system_overview_*.html
+
+# ---- 系统 / IDE ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.trae/
+*.log
+
+# ---- 打包产物 ----
+build/
+dist/
+*.spec
+
+# ---- 更新机制产物 ----
+updates/
+backups/
+
+# ---- 顶层单文件 EXE（>100MB，走 Release 附件） ----
+/QuantDeck.exe
+harness/home/profiles/node_modules/
+
+# ---- 内部维护文档（含本机路径，不进公开仓库） ----
+docs/上传GitHub.md
+docs/发布清单_v1.0.9.md

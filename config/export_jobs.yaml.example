@@ -1,0 +1,33 @@
+# Only user decisions and derived audit/research summaries are exported.
+# Arbitrary files, database rows and third-party raw quotes are never sources.
+runtime:
+  max_active: 1
+  timeout_seconds: 60
+  startup_timeout_seconds: 30
+  poll_interval_seconds: 2
+  request_timeout_ms: 10000
+  jobs_dir: output/export_jobs
+  output_dir: output/exports
+  max_rows: 10000
+  research_limit: 30
+formats:
+  - {key: xlsx, label: Excel 摘要, extension: xlsx}
+  - {key: html, label: HTML 摘要海报, extension: html}
+title: 决策与研究审计摘要
+scope_notice: 仅含用户审批记录、审计状态、回测验收摘要及许可参数；不含第三方原始行情。摘要不构成投资建议。
+parameter_paths:
+  - execution.commission_per_side
+  - execution.slippage_per_side
+  - execution.stamp_duty_sell
+  - execution.min_listing_sessions
+  - execution.limit_tolerance
+  - acceptance.min_sessions
+  - acceptance.min_calendar_days
+  - acceptance.min_sharpe
+  - acceptance.turnover_start
+  - acceptance.daily_execution_is_approximate
+sections:
+  - {key: decisions, label: 用户审批记录, columns: [code, name, action, date, ts, note]}
+  - {key: audit, label: 数据审计状态, columns: [id, category, name, status]}
+  - {key: research, label: 回测验收摘要, columns: [name, strategy, generated_at, start, end, verdict, active_sessions, calendar_days, requires_rerun]}
+  - {key: parameters, label: 许可参数, columns: [parameter, value]}

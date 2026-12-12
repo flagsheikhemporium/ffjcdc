@@ -1,0 +1,10 @@
+{
+  "status": "unverified",
+  "independent_of_prices": true,
+  "coverage_start": null,
+  "coverage_end": null,
+  "markets": [],
+  "sources": [],
+  "securities": [],
+  "note": "由独立上市/退市资料核验后生成，放入cache/reference/historical_universe.json。sources记录source和raw_sha256；securities记录code、listed_date和delisted_date（仍上市为null）。不从现存行情反推历史全集，不把当前上市名单当历史全集。"
+}

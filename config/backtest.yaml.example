@@ -1,0 +1,71 @@
+# 回测执行、时点股票池和验收规则；本地 backtest.yaml 可覆盖。
+execution:
+  commission_per_side: 0.00026
+  slippage_per_side: 0.001
+  stamp_duty_sell: 0.0005
+  stamp_duty_schedule:
+    - {start: '1990-01-01', end: '2023-08-27', rate: 0.001}
+    - {start: '2023-08-28', rate: 0.0005}
+  min_listing_sessions: 60
+  warmup_calendar_days: 550
+  # 日线复权价格不能精确还原交易所涨跌停价；边界开盘保守拒单。
+  limit_tolerance: 0.002
+price_limits:
+  default: 0.10
+  st: 0.05
+  rules:
+    - {prefixes: ['688', '689'], rate: 0.20}
+    - {prefixes: ['300', '301'], start: '2020-08-24', rate: 0.20}
+    - {prefixes: ['4', '8', '92'], rate: 0.30}
+acceptance:
+  min_sessions: 60
+  min_calendar_days: 1095
+  min_sharpe: 0.5
+  turnover_start: '2019-01-01'
+  # 日线无法验证集合竞价排队和分钟成交，始终披露并列为观察。
+  daily_execution_is_approximate: true
+coverage:
+  # 独立参考文件均位于共享cache目录；缺失/未认证时结论保持观察。
+  calendar_file: reference/trade_calendar.json
+  historical_census_file: reference/historical_universe.json
+  required_markets: [SH, SZ, BJ]
+  minimum_st_coverage: 1.0
+  minimum_turn_coverage: 1.0
+factor_batch:
+  top_pct: 0.10
+  min_cross_section: 300
+  min_eligible: 100
+  min_layer: 20
+  min_layer_picks: 3
+  min_picks: 10
+  max_mv_quantile: 2
+  rank_groups: 5
+  factors:
+    amihud: 非流动性(Amihud20)
+    turn_std20: 低换手波动
+    chip_concentration: 筹码集中(换手波动比)
+    o2c_sum_20: 日内反转20日
+    open_prem_20: 开盘溢价20日
+    beta_60: Beta60(市场敏感度)
+    mom_120: 120日动量
+    reversal_20: 20日反转
+    lowvol_60: 低波60日
+    near_high_250: 近250日高点
+    vol_contract: 波动收缩
+    rsi_14: RSI14
+    vol_ratio: 量比
+    ma_trend_20: 均线趋势20
+classified:
+  min_pool_weight: 0.10
+  min_signal_sessions: 252
+  pool_caps: {left: 6, right: 4, neutral: 4}
+  factors:
+    left: {rps_120: -1, lowvol_60: -1}
+    right: {near_high_250: 1, mom_120: 1}
+    neutral: {lowvol_60: -1}
+  breakout:
+    volume_surge_mult: 1.5
+    volume_window: 20
+    short_volume_window: 5
+    turn_window: 20
+    crowded_turn_quantile: 0.90

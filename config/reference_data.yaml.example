@@ -1,0 +1,125 @@
+# 独立参考数据：不访问或写入行情库。下载结果位于共享缓存目录，不随代码分发。
+download:
+  timeout_s: 20
+  connect_timeout_s: 8
+  direct: true # 国内交易所接口可直连；false时遵循环境代理
+  attempts: 3
+  retry_delay_s: 1
+  max_redirects: 5
+  user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
+delisted:
+  output_file: delisted_list.csv
+  manifest_file: reference/delisted_manifest.json
+  expected_markets: [SH, SZ, BJ]
+  sources:
+    - id: sse_terminated
+      enabled: true
+      market: SH
+      format: sse_json
+      endpoint: https://query.sse.com.cn/commonQuery.do
+      official_page: https://www.sse.com.cn/assortment/stock/list/delisting/
+      headers: {Referer: 'https://www.sse.com.cn/'}
+      params:
+        sqlId: COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L
+        type: inParams
+        isPagination: 'true'
+        pageHelp.pageSize: 5000
+        pageHelp.pageNo: 1
+        STOCK_TYPE: '1,2,8'
+        COMPANY_STATUS: '3'
+      fields: {code: COMPANY_CODE, name: COMPANY_ABBR, listed: LIST_DATE, delisted: DELIST_DATE, security_type: STOCK_TYPE}
+      security_types: {'1': A, '2': B, '8': A}
+      code_by_security_type: {A: A_STOCK_CODE, B: B_STOCK_CODE}
+    - id: szse_terminated
+      enabled: true
+      market: SZ
+      format: xlsx
+      endpoint: https://www.szse.cn/api/report/ShowReport
+      official_page: https://www.szse.cn/market/stock/suspend/index.html
+      params: {SHOWTYPE: xlsx, CATALOGID: 1793_ssgs, TABKEY: tab2}
+      fields: {code: 证券代码, name: 证券简称, listed: 上市日期, delisted: 终止上市日期}
+      security_type_by_prefix: {'2': B}
+      default_security_type: A
+  # 北交所独立终止上市清单尚无已验证接入，manifest明确标注BJ缺口。
+calendar:
+  output_file: reference/trade_calendar.json
+  manifest_file: reference/calendar_manifest.json
+  required_start: '2019-01-01'
+  required_end: null # null表示本地今天；超出来源真实日期范围会报错且保留旧文件
+  source:
+    id: sina_trade_dates
+    format: sina_compressed
+    endpoint: https://finance.sina.com.cn/realstock/company/klc_td_sh.txt
+    documentation: https://github.com/akfamily/akshare/blob/main/akshare/tool/trade_date_hist.py
+    markets: [SH, SZ] # 不据此认证BJ的特殊安排
+    # AKShare指出上游缺这一天。本脚本保留原始数据，不静默补造日期；若请求覆盖它则失败。
+    known_missing_sessions: ['1992-05-04']
+backfill_delisted:
+  start_date: '2019-01-01'
+  supported_markets: [SH, SZ]
+  security_types: [A]
+  workers: 2
+  chunksize: 4
+  dry_run_limit: 10
+  write_retries: 3
+  write_retry_delay_s: 1
+  consecutive_failures: 20
+  pause_s: 300
+  failed_rounds: 3
+universe:
+  output_file: reference/active_universe.json
+  manifest_file: reference/universe_manifest.json
+  expected_markets: [SH, SZ, BJ]
+  # Kept outside the sources list so existing local list overrides inherit
+  # this request-protocol correction without replacing user source choices.
+  pagination_defaults:
+    sse_json:
+      params: {pageHelp.cacheSize: 1, pageHelp.beginPage: 1, pageHelp.endPage: 1}
+      pagination:
+        synchronized_parameters: [pageHelp.beginPage, pageHelp.endPage]
+  fallback_sources:
+    - id: sse_search_suggestions
+      market: SH
+      format: sse_suggestions
+      endpoint: https://www.sse.com.cn/js/common/ssesuggestdata.js
+      official_page: https://www.sse.com.cn/assortment/stock/list/share/
+      code_prefixes: ['6']
+      # 官方搜索建议只提供候选集合，缺少全量目录计数/上市日期，不据此认证SH完整。
+      coverage_verified: false
+  sources:
+    - id: sse_active
+      enabled: true
+      market: SH
+      format: sse_json
+      endpoint: https://query.sse.com.cn/sseQuery/commonQuery.do
+      official_page: https://www.sse.com.cn/assortment/stock/list/share/
+      headers: {Referer: 'https://www.sse.com.cn/assortment/stock/list/share/'}
+      params:
+        sqlId: COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L
+        type: inParams
+        isPagination: 'true'
+        pageHelp.pageSize: 1000
+        pageHelp.pageNo: 1
+        STOCK_TYPE: '1,8'
+        COMPANY_STATUS: '2,4,5,7,8'
+      pagination: {parameter: pageHelp.pageNo, start: 1, max_pages: 50}
+      fields: {code: A_STOCK_CODE, name: COMPANY_ABBR, listed: LIST_DATE}
+    - id: szse_active
+      enabled: true
+      market: SZ
+      format: xlsx
+      endpoint: https://www.szse.cn/api/report/ShowReport
+      official_page: https://www.szse.cn/market/product/stock/list/index.html
+      params: {SHOWTYPE: xlsx, CATALOGID: '1110', TABKEY: tab1}
+      fields: {code: A股代码, name: A股简称, listed: A股上市日期}
+    - id: bse_active
+      enabled: true
+      market: BJ
+      format: bse_jsonp
+      endpoint: https://www.bse.cn/nqxxController/nqxxCnzq.do
+      official_page: https://www.bse.cn/nq/listedcompany.html
+      method: POST
+      headers: {Referer: 'https://www.bse.cn/nq/listedcompany.html'}
+      form: {page: 0, typejb: T, 'xxfcbj[]': '2', xxzqdm: '', sortfield: xxzqdm, sorttype: asc}
+      pagination: {parameter: page, start: 0, max_pages: 50}
+      fields: {code: xxzqdm, name: xxzqjc, listed: fxssrq, source_date: xxjsrq}

@@ -1,0 +1,48 @@
+# 数据审计只读取缓存，不修补报价。复制为 audit.yaml 可覆盖。
+# 兼容旧 params.yaml 的 data_audit 段；旧段同名配置优先。
+# C4 的板块/历史日期/ST规则只读 backtest.yaml 的 price_limits，
+# 容差只读 execution.limit_tolerance；旧 price_limit_over 不再参与判断。
+enabled: true
+strict: true
+warn_block: false
+warn_block_count: 6
+report_dir: report
+sample_rows: 8
+health_scores: {PASS: 1.0, WARN: 0.5, FAIL: 0.0}
+thresholds:
+  min_total_rows: 5000000
+  min_rows_per_stock: 100
+  short_series_warn_max: 5
+  max_pct_deviation: 0.5 # 涨跌幅一致性允许偏差，百分点
+  c1_ohlc_warn_max: 100 # 超过为FAIL；非零但不超过仍为WARN，不隐去异常
+  st_ratio_min: 0.01 # 仅分布提示，低比例不能证明某行标签错误
+  st_unknown_pct_max: 0.0 # NULL不能冒充已知非ST；超过为FAIL
+  suspension_ratio_warn: 0.01
+  unclassified_state_warn_max: 0
+  amount_ratio_range: [0.9, 1.5]
+  amount_ratio_trim_range: [0.5, 3.0]
+  amount_ratio_outlier_pct_max: 1.0
+  finance_null_pct_max: 1.0
+  sq_calc_coverage_min: 90.0
+  finance_ann_unknown_pct_max: 0.0
+  delisted_coverage_min: 95.0
+  delisted_min_rows: 100
+  delisted_max_end_gap_days: 366
+  index_code_warn_max: 2
+coverage:
+  adjust: qfq # 每个复权口径分别审计，不用重复口径凑行数
+  start_date: null # 优先此项，其次params.backtest.start，最后实际缓存起点
+  end_date: null # 缺省为今天；当年是部分年度
+  minimum_codes_by_year: {} # 可选独立年度数量基准；数量达标不等于成分完整
+  delisted_since: null # 缺省同审计起点；未提供名单不能证明不存在幸存者偏差
+  delisted_security_types: [A] # 不把B股混入A股退市覆盖分母
+amount_check:
+  lookback_calendar_days: 1095
+  adjust_priority: [none, qfq]
+consistency:
+  index_code_patterns: ['399%', 'sh.%', 'sz.%', '000300%']
+  allowed_adjustments: [qfq, hfq, none]
+finance:
+  period_lookback_years: 5
+  quarter_ends: ['03-31', '06-30', '09-30', '12-31']
+data_start_note: '分年统计只描述现有缓存；缺少历史成分和交易日基准时，不认证全市场覆盖。'

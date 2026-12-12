@@ -1,0 +1,97 @@
+# 页面目录、远期池与显示枚举；API /api/ui/catalog 发布。
+navigation:
+  primary:
+    - id: portal
+      label: 门户
+      ic: home
+      url: /
+    - id: control
+      label: 控制
+      ic: cpu
+      url: /control
+    - id: pitch
+      label: 决策
+      ic: target
+      url: /pitch
+    - id: holdings
+      label: 持仓
+      ic: bar
+      url: /holdings
+    - id: factors
+      label: 因子
+      ic: molecule
+      url: /factors
+    - id: backtest
+      label: 回测
+      ic: chart
+      url: /backtest
+    - id: pitchtrack
+      label: 远期
+      ic: funnel
+      url: /pitchtrack
+  more:
+    - id: report
+      label: 日报
+      ic: doc
+      url: /report
+    - id: data
+      label: 数据
+      ic: db
+      url: /data
+    - id: help
+      label: 说明
+      ic: help
+      url: /help
+    - id: subj_quant
+      label: 主观量化
+      ic: target
+      url: /subj_quant
+    - id: etf
+      label: ETF 映射
+      ic: bar
+      url: /etf
+page_labels:
+  portal: 总览门户
+  opp: 机会池
+  factors: 因子监控
+  watch: 观察池
+  holdings: 持有池
+  tech: 科技池
+  pitchtrack: 远期池
+  ranks: 涨跌幅榜
+  backtest: 回测证据
+  actions: 待处理
+  live: 系统监控
+  stockcheck: 个股检测
+  auction: 竞价信号
+  history: 操作历史
+  pitch: Pitch 审批
+  terms: 术语表
+  pool: 池子总览
+  monitor: 监控总览
+  research: 研究总览
+  help: 说明
+  hold: 持仓
+  factors2: 因子池
+pools:
+  - key: auto_pitch
+    label: A 自动
+    name: 🅰 自动入池
+  - key: machine_top01
+    label: B 机器
+    name: 🅱 机器强因子
+  - key: human_select
+    label: C 人工
+    name: 🅲 人工选择
+  - key: ai_select
+    label: D 自动精选
+    name: 🅳 AI 精选
+  - key: niu_select
+    label: ★牛散
+    name: 牛散主观
+    persona_group: true
+actions:
+  buy: 买
+  hold: 持
+  sell: 卖
+  watch: 观

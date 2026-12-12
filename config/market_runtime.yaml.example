@@ -1,0 +1,10 @@
+# Runtime controls only; these do not change trading or risk rules.
+realtime:
+  cache_seconds: 60
+  failure_backoff_seconds: 30
+  timeout_seconds: 20
+  max_snapshot_age_seconds: 120
+  future_tolerance_seconds: 15
+  minimum_sample: 1000
+  leaders: 5
+  near_limit_pct: 9.8

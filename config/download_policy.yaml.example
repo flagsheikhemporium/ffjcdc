@@ -1,0 +1,7 @@
+# Only these generated artifact directories are exposed by /dl/.
+# Root output files and arbitrary nested paths are denied.
+directories:
+  backtest_archive:
+    extensions: [html, json]
+  exports:
+    extensions: [xlsx, html]

@@ -1,0 +1,13 @@
+# 审批及前端共用门控。缺失/异常/过期的数据不能用于买入审批。
+defensive_score: 40
+defensive_blocked_types:
+  - revalue
+  - tech_sentiment
+timing_levels:
+  适合买入: true
+  谨慎买入: true
+  不适合买入: false
+  上行: true
+require_full_regime: true
+allowed_risk_levels: [PASS, WATCH]
+require_risk_evidence: true

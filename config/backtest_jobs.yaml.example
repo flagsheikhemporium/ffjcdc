@@ -1,0 +1,17 @@
+# HTTP 回测任务设置；策略名称/因子仍由 strategies.yaml 提供。
+runtime:
+  max_active: 1
+  timeout_seconds: 600
+  startup_timeout_seconds: 30
+  poll_interval_seconds: 2
+  request_timeout_ms: 10000
+  output_dir: output/backtest_jobs
+form:
+  defaults:
+    topn: 5
+    stocks: 300
+    start: '2021-01-01'
+    end: '2025-12-31'
+  limits:
+    topn: {min: 1, max: 100, step: 1}
+    stocks: {min: 50, max: 6000, step: 50}

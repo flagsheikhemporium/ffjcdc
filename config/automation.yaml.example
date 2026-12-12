@@ -1,0 +1,93 @@
+# 自动巡检只调度配置中的有界任务。行情补数/因子重算由各自daily任务负责。
+dev_auto:
+  run_budget_s: 3600 # 保留原60分钟上限；执行前/每个子任务均受剩余预算限制
+  max_errors_per_run: 5
+  progress_guard_enabled: false # 代码进度不变不代表只读健康巡检失效
+  max_stale_rounds: 3 # 仅显式启用progress_guard后生效
+  run_lock: logs/dev_auto.lock
+  report_file: output/dev_auto_status.json
+  scheduler_key: devdriver
+  notes:
+    root: .
+    patterns: [学习笔记, '课程笔记_*']
+    extensions: [.md, .py, .txt]
+  jobs:
+    - id: project_health
+      enabled: true
+      script: data/automation_probe.py
+      arguments: []
+      timeout_s: 45
+    - id: data_audit
+      enabled: true
+      script: data/automation_audit_probe.py
+      arguments: []
+      timeout_s: 45
+    - id: notes
+      enabled: true
+      script: dev_auto.py
+      arguments: [--notes]
+      timeout_s: 30
+inspection:
+  base_url: http://127.0.0.1:8787
+  request_timeout_s: 8
+  endpoints:
+    - {path: /, status: 200}
+    - {path: /api/system_live, status: 200}
+    - {path: /api/data_capabilities, status: 200}
+  require_schedules: [devdriver, daily_pipeline, factor_daily, deck_guard]
+  report_file: output/automation_probe.json
+  scheduler_cache_s: 300
+audit_probe:
+  maximum_report_age_s: 21600
+  report_pattern: data_audit_report_*.json
+  require_full_report: true
+  report_file: output/automation_audit_probe.json
+managed_schedules: [devdriver, deck_guard]
+deck_guard:
+  host: 127.0.0.1
+  port: 8787
+  health_path: /api/system_live
+  identity_keys: [deck_pid, scheduled, api_health]
+  connect_timeout_s: 2
+  request_timeout_s: 5
+  startup_timeout_s: 30
+  poll_interval_s: 0.5
+  entry_script: deck/deck_server.py
+  lock_file: logs/deck_guard.lock
+  log_file: logs/deck_ensure.log
+  report_file: output/deck_guard_status.json
+  log_max_bytes: 1048576
+  log_backup_count: 3
+schedules:
+  devdriver:
+    windows_name: LWQuant-DevDriver
+    launchd_label: com.dshquant.devdriver
+    description: 每4小时有界巡检
+    template: scripts/macos/com.dshquant.devdriver.plist.example
+    interval_s: 14400
+  after_close:
+    windows_name: LWQuant-AfterCloseScan
+    launchd_label: com.dshquant.after-close
+    description: 17:35盘后扫描
+    template: scripts/macos/com.dshquant.after-close.plist.example
+  factor_daily:
+    windows_name: LWQuant-FactorDaily
+    launchd_label: com.dshquant.factor-daily
+    description: 19:15因子池
+    template: scripts/macos/com.dshquant.factor-daily.plist.example
+  daily_pipeline:
+    windows_name: LWQuant-DailyPipeline
+    launchd_label: com.dshquant.daily-pipeline
+    description: 18:30每日数据管道
+    template: scripts/macos/com.dshquant.daily-pipeline.plist.example
+  daily_report:
+    windows_name: DSHQuant-AIReview
+    launchd_label: com.dshquant.daily-report
+    description: 20:00日报
+    template: scripts/macos/com.dshquant.daily-report.plist.example
+  deck_guard:
+    windows_name: LWQuant-DeckGuard
+    launchd_label: com.dshquant.deck-guard
+    description: 每30分钟独立Deck守护
+    template: scripts/macos/com.dshquant.deck-guard.plist.example
+    interval_s: 1800

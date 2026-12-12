@@ -1,0 +1,39 @@
+# 只读日管道验证；本地覆盖 pipeline_verification.yaml。
+api:
+  base_url: http://127.0.0.1:8787
+  timeout_seconds: 15
+  validation_path: /api/live/validation
+  chain_path: /api/live/chain
+artifacts:
+  daily_directory: data/factorpool/output/daily_scores
+  health_directory: data/factorpool/output/health
+  factor_risk_directory: output
+  report_directory: output
+daily_panel:
+  # 原执行门槛保持不变：逐列非空率至少50%，五列至少四列可用。
+  # 名单不是强alpha白名单；成员状态同时与实际registry核对并留证。
+  required_factors: [turn_mid_prox, sentiment, turnover, reversal20, lowvol]
+  minimum_nonnull_fraction: 0.50
+  minimum_available_columns: 4
+  extended_rank_columns: [open_prem_20_rank, lhb_jg_cnt_20_rank, ind_crowd_60_rank, o2c_sum_20_rank, limup_ex_ret_20_rank, ind_rs_20_rank]
+  require_extended_panel: false
+factor_evidence:
+  require_current_health_source: true
+  require_evidence_dates: true
+shortterm:
+  consecutive_limit_threshold: 2
+  premium_rank_threshold: 0.85
+consistency:
+  script: data/check_consistency.py
+  timeout_seconds: 120
+  minimum_st_flagged_codes: 50
+live_validation:
+  minimum_samples_per_type: 3
+  minimum_sampled_types: 1
+  maximum_down_warnings: 3
+chain:
+  minimum_nodes: 13
+  required_nodes: [实盘裁决]
+  optional_nodes: [竞价信号, 分钟数据] # 日线模式允许缺失；明确WARN，不生成分钟/竞价确认
+  # 不按note中的供应商/滞后等关键词把坏节点自动标绿。
+  require_all_nodes_ok: true

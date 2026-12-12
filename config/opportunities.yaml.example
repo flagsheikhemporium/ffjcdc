@@ -1,0 +1,45 @@
+# Only verified announcement dates are eligible. Never substitute report periods
+# or the mixed-source legacy quality.pub_date; absent columns safely remove data.
+read_timeout_s: 3
+financials:
+  fundamentals:
+    minimum_period_coverage: 4000
+    sources:
+      - id: financials_ts
+        database: finance_ts.db
+        table: financials_ts
+        period_column: end_date
+        announcement_column: ann_date
+        fields: {net_profit: n_income, roe: roe, sq_net_yoy: sq_net_yoy, sq_rev_yoy: sq_rev_yoy}
+      - id: financials_pit_free
+        database: finance_ts.db
+        table: financials_pit_free
+        period_column: end_date
+        announcement_column: ann_date
+        fields: {net_profit: n_income, revenue: total_revenue}
+      - id: finance_report_verified
+        database: finance.db
+        table: finance_report
+        period_column: period
+        announcement_column: ann_date
+        fields: {net_profit: net_profit, roe: roe, sq_net_yoy: sq_net_yoy, sq_rev_yoy: sq_rev_yoy}
+  quality:
+    minimum_period_coverage: 1000
+    sources:
+      - id: quality_verified
+        database: finance_quality.db
+        table: quality
+        period_column: period
+        announcement_column: ann_date
+        fields: {roe_avg: roe_avg, gp_margin: gp_margin, np_margin: np_margin, current_ratio: current_ratio, liability_to_asset: liability_to_asset, cfo_to_np: cfo_to_np, cfo_to_or: cfo_to_or}
+data:
+  panel_start: '2020-01-01'
+  panel_sessions: 320
+  minimum_price: 1.5
+top_buy:
+  timing_minimum: 75
+  timing_level: 适合买入
+  score_pad: 10
+  eligible_types: [quality_gap, value]
+  default_pitch_gate: 70
+pitch_tier_slots: {大盘: 2, 中盘: 2, 小盘: 1}

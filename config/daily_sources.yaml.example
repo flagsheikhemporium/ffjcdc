@@ -1,0 +1,78 @@
+# 免费日线优先；本地覆盖可复制为 daily_sources.yaml。不需要购买 Tushare。
+order: [tencent, baostock, akshare, tushare]
+run_budget_s: 1800 # 全市场单轮最多30分钟；预算耗尽时保留已提交结果与断点
+pipeline_timeout_grace_s: 120 # 管道等待预算之外，留给子进程清理、覆盖检查及状态落盘
+per_symbol_timeout_s: 20
+minimum_request_budget_s: 1 # 临近全局期限不再启动请求；预算耗尽不是供应商故障
+batch_size: 6000 # 允许当前候选全集进入一轮，仍受总预算与供应商断路限制
+parallel_workers: 4 # 下载进程隔离，主进程串行写库；超时后销毁子进程
+circuit_breaker:
+  failure_threshold: 3
+  cooldown_s: 1800
+  backoff_file: logs/daily_sources_backoff.json
+  network_error_patterns: [ConnectionError, 网络, 超时, 登录失败, connection, timeout]
+initial_lookback_days: 370
+anchor_overlap_days: 60
+minimum_anchor_points: 3
+anchor_relative_tolerance: 0.005
+anchor_conflict_policy: reject_symbol # 基准冲突需核验，不靠多次换源绕过已有缓存问题
+checkpoint_file: logs/daily_sources_checkpoint.json
+report_file: output/daily_sources_status.json
+universe_file: data/cache/daily_sources_universe.json
+reference_universe_dir: reference # 相对于实际cache目录；优先读取逐市场独立清单
+sources:
+  tencent:
+    label: 腾讯免费日线
+    enabled: true
+    cost: free
+    markets: [SH, SZ, BJ]
+    universe: false
+    adjust: qfq
+    endpoint: https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get
+    native_unit_multipliers: {volume_default: 100, volume_prefixes: {sh688: 1, sh689: 1}, amount: 10000}
+    units: {amount: CNY, volume: shares, turn: percent, pct_chg: percent}
+    missing_fields: [is_st]
+    notes: 逐日数据不填充；历史ST未知保持NULL，不能替代ST风控证据。
+  baostock:
+    label: Baostock 免费日线
+    enabled: true
+    parallel_limit: 1 # SDK和供应商登录不做并发轰击
+    stop_error_patterns: [黑名单, blacklisted]
+    cost: free
+    markets: [SH, SZ]
+    universe: true
+    adjust: qfq
+    units: {amount: CNY, volume: shares, turn: percent, pct_chg: percent}
+    missing_fields: []
+    notes: 不覆盖北交所；供应商可能限流或不可达；缺失字段保留为空。
+  akshare:
+    label: AkShare 新浪免费备源
+    enabled: true
+    cost: free
+    markets: [SH, SZ]
+    universe: true
+    adjust: qfq
+    history_endpoint: https://finance.sina.com.cn/realstock/company/{symbol}/hisdata_klc2/klc_kl.js
+    factor_endpoint: https://finance.sina.com.cn/realstock/company/{symbol}/{adjust}.js
+    shares_endpoint: https://stock.finance.sina.com.cn/stock/api/jsonp.php/var%20KKE_ShareAmount_{symbol}=/StockService.getAmountBySymbol?_=20&symbol={symbol}
+    request_timeout_s: 12
+    units: {amount: CNY, volume: shares, turn: percent, pct_chg: percent}
+    missing_fields: [is_st]
+    notes: 新浪接口不提供历史ST状态；缺失ST保持NULL，不视为非ST。
+  tushare:
+    label: Tushare 可选源
+    enabled: false
+    cost: credential_dependent
+    markets: [SH, SZ, BJ]
+    universe: false
+    adjust: qfq
+    units: {amount: thousand_CNY, volume: lots, turn: percent, pct_chg: percent}
+    missing_fields: [is_st]
+    requires: tushare_token
+    notes: 仅用户主动启用且已有可用凭据时使用；默认不调用。
+universe:
+  markets: [SH, SZ, BJ]
+  delisted_events_file: delisted_list.csv # 相对于cache目录；仅过滤旧stock_basic回退项
+  delisted_event_sources: [sse_terminated, szse_terminated]
+  max_age_days: 7
+  exclude_prefixes: ['900', '200']

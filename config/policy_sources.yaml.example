@@ -1,0 +1,34 @@
+# 免费官方EPU源；本地覆盖policy_sources.yaml。网络失败不以旧库冒充刷新成功。
+series_id: CHNMAINLANDEPU
+start_date: '1949-10-01'
+database: policy/epu.db # 相对params.data.cache_dir，默认data/cache
+report_file: output/policy_sources_status.json
+run_budget_s: 40
+request_timeout_s: 15
+connect_timeout_s: 6
+attempts_per_source: 1
+max_download_bytes: 2097152
+proxy_mode: environment # environment沿用系统代理；direct显式直连
+minimum_rows: 120
+max_observation_lag_months: 3 # 月度发布存在滞后；真实观测月单独公开
+minimum_value: 0
+allowed_hosts: [fred.stlouisfed.org, alfred.stlouisfed.org]
+date_columns: [observation_date, DATE]
+sources:
+  - id: fred
+    enabled: true
+    url: 'https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={start_date}'
+    evidence_url: 'https://fred.stlouisfed.org/series/{series_id}'
+  - id: alfred_latest
+    enabled: true
+    url: 'https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={series_id}&cosd={start_date}'
+    evidence_url: 'https://alfred.stlouisfed.org/series?seid={series_id}'
+# H&L只是不同方法的历史对照，不能冒充FRED主序列的在线备源。
+hl_files:
+  - filename: epu_hl_monthly.xlsx
+    date_column: Date
+    columns: {CNEPU: epu_hl}
+  - filename: epu_hl_policy.xlsx
+    date_column: Date
+    columns: {CN_Fiscal: epu_fiscal, CN_Monetary: epu_monetary, CN_Trade: epu_trade, CN_EXR: epu_exr}
+max_local_file_bytes: 33554432

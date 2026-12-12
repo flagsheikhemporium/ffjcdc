@@ -1,0 +1,25 @@
+# 收盘观察之外的执行回放；本地 execution_review.yaml 可覆盖。
+version: 1
+horizons_sessions: [1, 5]
+return_basis: next_open_to_exit_open_net_cash
+holding_definition: 'T日收盘信号，T+1开盘买；持有N个完整交易日开盘间隔，于T+N+1开盘卖。'
+exit_policy: '计划退出遇拒单，逐交易日开盘继续退出，最多追加max_exit_retry_sessions次；买入只尝试T+1一次。'
+max_exit_retry_sessions: 10
+cash_interest_rate: 0
+adjust: qfq
+benchmark:
+  # 当日缓存横截面，不使用当前股票名单或事后收益抽样；不是历史全市场认证。
+  seed: execution-review-v1
+  paired_samples_per_date: 64
+  history_samples_per_date: 24
+  history_start: '2021-01-01'
+  history_end: '2025-12-31'
+  history_frequency: QE
+  # 仅使用信号日已知非ST的缓存样本；不宣称独立历史全集或机会类型胜率。
+  require_signal_st: 0
+runtime:
+  budget_seconds: 120
+  max_jobs_per_run: 256
+  checkpoint_every: 16
+  api_sample_limit: 40
+output_dir: output/execution_review

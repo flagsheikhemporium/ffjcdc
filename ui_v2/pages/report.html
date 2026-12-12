@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Deepseek HARNESS Quant · 日报</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/v2/assets/ui_common.css">
+<link rel="stylesheet" href="/v2/assets/anim_common.css">
+<link rel="stylesheet" href="/v2/assets/app.css">
+<style>
+  .report-md { line-height:1.9; font-size:14px; color:#f4f4f5; }
+  .report-md h1 { font-size:22px; font-weight:700; margin:4px 0 16px; }
+  .report-md h2 { font-size:16px; font-weight:700; margin:20px 0 8px; padding-left:10px; border-left:3px solid var(--navy2); }
+  .report-md h3 { font-size:14px; font-weight:600; margin:14px 0 6px; padding-left:8px; color:#d4d4d8; border-left:2px solid #3f3f46; }  /* ★#361 牛散点评个股 */
+  .report-md ul { margin:6px 0; padding-left:20px; }
+  .report-md li { margin:4px 0; }
+  .report-md blockquote { color:#a1a1aa; border-left:3px solid #2a2a30; padding-left:12px; margin:8px 0; }
+  .report-md strong { color:#f4f4f5; }
+  .report-md .md-sub { list-style:none; margin-left:14px; font-size:12px; color:#a1a1aa; line-height:1.7; }
+</style>
+</head>
+<body>
+<div id="sidebar"></div>
+<div class="v2-wrap">
+  <div class="v2-h"><span class="bar"></span><h1>日报</h1><span class="sub">每日市场环境 · 自动选股 · 候选 · 因子实测</span>
+    <span id="export-actions" style="margin-left:auto" aria-live="polite">读取导出选项…</span>
+  </div>
+  <div class="v2-card anim-fade-in-up" style="margin-top:14px">
+    <div id="report-box" class="mini" style="opacity:.6">加载日报…</div>
+  </div>
+</div>
+
+<script src="/v2/core/api.js"></script>
+<script src="/v2/core/render.js"></script>
+<script src="/v2/core/export_job.js"></script>
+<script src="/v2/components/icons.js"></script>
+<script src="/v2/components/search.js"></script>
+<script src="/v2/components/sidebar.js"></script>
+<script>
+(function () {
+  LW.sidebar.render('sidebar', {active: 'report'});
+  var R = LW.render;
+
+  var exportOptions;
+  var exportBusy = Object.create(null);
+  var exportRequests = Object.create(null);
+  try { exportRequests = JSON.parse(sessionStorage.getItem('quant.report.exports') || '{}'); } catch (e) {}
+  if (!exportRequests || typeof exportRequests !== 'object' || Array.isArray(exportRequests)) exportRequests = Object.create(null);
+  function exportRequestId() {
+    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (key) {
+      var value = Math.floor(Math.random() * 16);
+      return (key === 'x' ? value : (value & 3) | 8).toString(16);
+    });
+  }
+  function saveExportRequests() { try { sessionStorage.setItem('quant.report.exports', JSON.stringify(exportRequests)); } catch (e) {} }
+  async function doExport(format, button, status) {
+    if (exportBusy[format]) return;
+    exportBusy[format] = true; button.disabled = true;
+    var resume = !!exportRequests[format];
+    var requestId = exportRequests[format] || exportRequestId();
+    exportRequests[format] = requestId; saveExportRequests();
+    status.textContent = resume ? '核对任务状态…' : '提交导出任务…';
+    try {
+      var job = await LW.exportJob.run({ api: LW.api, requestId: requestId, format: format, resume: resume,
+        timeout: (exportOptions.runtime || {}).request_timeout_ms || 10000, interval: ((exportOptions.runtime || {}).poll_interval_seconds || 2) * 1000,
+        update: function (job, message) { status.textContent = message || ('导出任务：' + job.state); }
+      });
+      delete exportRequests[format]; saveExportRequests();
+      if (job.state !== 'succeeded') throw new Error(job.error || '导出未完成：' + job.state);
+      var url = job.result && job.result.download_url;
+      if (!/^\/dl\/exports\/[^?#]+$/.test(url || '') || url.indexOf('..') >= 0) throw new Error('下载地址无效');
+      status.textContent = '';
+      var link = document.createElement('a'); link.href = url; link.textContent = '下载 ' + (job.result.filename || format); link.setAttribute('download', '');
+      status.appendChild(link);
+    } catch (error) {
+      if (error.submissionRejected) { delete exportRequests[format]; saveExportRequests(); }
+      status.textContent = '导出未完成：' + error.message + (exportRequests[format] ? '（再次点击仅查询此任务，不重复提交）' : '');
+      if (error.retryAfterMs) {
+        status.textContent += '（请求繁忙，稍后可重试）';
+        await new Promise(function (resolve) { setTimeout(resolve, error.retryAfterMs); });
+      }
+    } finally { exportBusy[format] = false; button.disabled = false; }
+  }
+  LW.api.get('/api/exports/catalog', { allowStale: false }).then(function (catalog) {
+    exportOptions = catalog;
+    var actions = document.getElementById('export-actions'); actions.textContent = '';
+    (catalog.formats || []).forEach(function (format) {
+      var button = document.createElement('button'); button.type = 'button'; button.className = 'v2-btn'; button.style.marginLeft = '8px'; button.textContent = format.label;
+      var status = document.createElement('span'); status.className = 'mini'; status.style.marginLeft = '8px';
+      button.onclick = function () { doExport(format.key, button, status); };
+      actions.appendChild(button); actions.appendChild(status);
+      if (exportRequests[format.key]) doExport(format.key, button, status);
+    });
+  }).catch(function (error) { document.getElementById('export-actions').textContent = '导出选项不可用：' + error.message; });
+
+  // 轻量 markdown → HTML（标题/列表/加粗/引用，够日报用）
+  function md2html(md) {
+    var lines = R.escape(String(md || '')).split('\n');
+    var html = [];
+    var inUl = false;
+    function closeUl() { if (inUl) { html.push('</ul>'); inUl = false; } }
+    lines.forEach(function (l) {
+      if (/^# /.test(l)) { closeUl(); html.push('<h1>' + l.slice(2) + '</h1>'); }
+      else if (/^## /.test(l)) { closeUl(); html.push('<h2>' + l.slice(3) + '</h2>'); }
+      else if (/^### /.test(l)) { closeUl(); html.push('<h3>' + l.slice(4) + '</h3>'); }  // ★#361 牛散点评个股三级标题
+      else if (/^&gt; /.test(l)) { closeUl(); html.push('<blockquote>' + l.slice(5) + '</blockquote>'); }
+      else if (/^  · /.test(l)) {
+        // ★#325 列表子行（三问详情：机制/赔率/止损）——缩进显示
+        var t = l.slice(2).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        html.push('<li class="md-sub">' + t + '</li>');
+        inUl = true;
+      }
+      else if (/^- /.test(l)) {
+        if (!inUl) { html.push('<ul>'); inUl = true; }
+        var t = l.slice(2).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        html.push('<li>' + t + '</li>');
+      }
+      else if (l.trim()) { closeUl(); html.push('<p>' + l.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</p>'); }
+      else { closeUl(); }
+    });
+    closeUl();
+    return html.join('');
+  }
+
+  // ★#347 日报加载：60s 轮询（18:30 自动链跑完自动出现新日报，不用手动刷新）+ 数据日标注
+  function loadReport() {
+    LW.api.get('/api/daily_report', { bypass: true }).then(function (d) {
+      var box = document.getElementById('report-box');
+      if (!d.ok) { box.innerHTML = '<div class="mini" style="color:var(--muted)">' + R.escape(d.error || '日报未生成') + '</div>'; return; }
+      box.innerHTML = '<div class="mini" style="margin:0 0 8px;opacity:.6">日报数据日 <b>' + R.text(d.date) + '</b> · 每日 18:30 自动更新（60s 自动刷新）</div>' +
+        '<div class="report-md">' + md2html(d.markdown) + '</div>';
+    }).catch(function (e) {
+      document.getElementById('report-box').innerHTML = '<div class="mini" style="color:var(--muted)">日报加载失败：' + R.escape(e) + '</div>';
+    });
+  }
+  loadReport();
+  setInterval(loadReport, 60000);
+})();
+</script>
+
+<div class="mini" style="text-align:center;margin-top:18px;opacity:.7"><span class="dsq-brand">Deepseek HARNESS Quant</span><span style="color:var(--muted)"> · 作者：LW </span><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#2a2a30;border:1px solid #3a3a44;box-shadow:0 2px 6px rgba(0,0,0,.5)"><svg class="cat-stroll" width="22" height="22" viewBox="0 0 24 24" fill="none"><path class="cat-tail" d="M14.5 17.5c3.2.6 5.2-1.2 5.6-3.8" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M7.4 6.8L6 2.8l3.6 2.6M16.6 6.8L18 2.8l-3.6 2.6" fill="#111" stroke="#111" stroke-width="1"/><circle cx="10.5" cy="9.5" r="4.4" fill="#111"/><ellipse cx="11" cy="16" rx="6" ry="4.4" fill="#111"/><circle cx="8.8" cy="9.2" r="0.9" fill="#4ade80"/><circle cx="12.2" cy="9.2" r="0.9" fill="#4ade80"/><path d="M5.8 10.2h-2.6M6.4 11.6L4 12.8M18.2 10.2h-2.6M17.6 11.6l2.4 1.2" stroke="#555" stroke-width="0.7" stroke-linecap="round"/></svg></span><span style="opacity:.5"> · 低频主观量化 · 宁缺毋滥</span></div>
+</body>
+</html>

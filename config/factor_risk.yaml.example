@@ -1,0 +1,361 @@
+# 因子风险配置：原阈值/排除/家族规则原值迁移，缺失或过期证据禁止直通。
+# active只是状态别名；仍必须满足全部原指标门槛与家族去重。
+health_directory: data/factorpool/output/health
+manifest_directory: data/factorpool/output
+output_directory: output
+thresholds:
+  minimum_icir: 0.5
+  minimum_t: 4
+  minimum_win_rate: 0.6
+  maximum_crowding: 90.0
+  minimum_n_days: 250
+eligible_statuses:
+- active
+eligible_status_contains:
+- 有效
+excluded_categories:
+- fundamental_lowfreq
+evidence:
+  require_data_date: true
+  maximum_lag_days: 0
+  require_complete_market_data: true
+  minimum_registry_coverage: 1.0
+families:
+  F1 开盘溢价族:
+  - open_prem_20
+  - gap_ret_20
+  F2 涨停反转族:
+  - limup_ex_5
+  - limit_up_cnt_5d
+  - limup_ex_ret_20
+  - limit_up_turn
+  - consec_limit_up
+  - limit_up_flag
+  - turn_std20
+  - vol_contract
+  - vol_curvature
+  - turnover
+  - sentiment
+  - max_ret20
+  F3 龙虎榜族:
+  - lhb_jg_cnt_20
+  F4 社保族:
+  - shebao_chg_pct
+  - shebao_chg
+  F5 Alpha003族:
+  - alpha003
+  - alpha006
+  F6 Alpha015族:
+  - alpha015
+  - alpha050
+  - alpha044
+  F7 日内反转族:
+  - o2c_sum_20
+  F8 跌停排雷族:
+  - consec_limit_down
+  - limit_down_flag
+  F9 开盘缺口族:
+  - open_gap
+  F10 chip_concentration族:
+  - chip_concentration
+family_prefixes:
+- prefixes:
+  - limup
+  - limit_up
+  - consec_limit
+  family: 涨停族
+- prefixes:
+  - limit_down
+  family: 跌停族
+- prefixes:
+  - o2c
+  - hi_vol
+  family: 日内反转族
+- prefixes:
+  - alpha
+  family: Alpha101族
+- prefixes:
+  - shebao
+  family: 社保族
+- prefixes:
+  - sue
+  family: 基本面族
+- prefixes:
+  - turn
+  family: 换手族
+- prefixes:
+  - sentiment
+  family: 情绪族
+- prefixes:
+  - reversal
+  family: 反转族
+- prefixes:
+  - lowvol
+  family: 低波族
+- prefixes:
+  - crowding
+  family: 拥挤族
+- prefixes:
+  - consec
+  family: 连板族
+- prefixes:
+  - event
+  family: 事件族
+- prefixes:
+  - bp
+  family: 估值族
+- prefixes:
+  - vol
+  family: 量比族
+- prefixes:
+  - max_ret
+  family: 动量族
+- prefixes:
+  - near
+  family: 位置族
+- prefixes:
+  - score
+  family: 复合评分族
+- prefixes:
+  - flag
+  family: 风险标记族
+family_fallback_prefix_length: 6
+archive_family_members_limit: 6
+style_exposed:
+  shebao_chg_pct:
+    neutral_icir: 0.07
+    note: 社保加减仓=风格暴露为主（F4 双中性归零），建议限定域/降权
+  shebao_chg:
+    neutral_icir: 0.22
+    note: 同上
+  max_ret20:
+    neutral_icir: 0.1
+    note: 彩票因子双中性后大幅衰减，建议降权
+express_banned:
+- lhb_jg_cnt_20
+- limup_ex_5
+historical_parameters:
+  as_of: '2026-08-13'
+  note: 原F1历史参数只供同一历史时点补缺；不能作为当下健康证据。
+  table:
+    open_prem_20:
+      n_days: 365
+      win_rate: 0.874
+      crowd_proxy: 40.3
+      t120: 25.0
+      icir120: 1.857
+      f3_family: F1 open_prem_20族
+      style_exposed: partial
+    gap_ret_20:
+      n_days: 365
+      win_rate: 0.879
+      crowd_proxy: 42.5
+      t120: 25.1
+      icir120: 1.788
+      f3_family: F1 open_prem_20族
+      style_exposed: partial
+    limup_ex_5:
+      n_days: 365
+      win_rate: 0.904
+      crowd_proxy: 72.9
+      t120: 25.7
+      icir120: 1.62
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'false'
+    limit_up_cnt_5d:
+      n_days: 365
+      win_rate: 0.899
+      crowd_proxy: 73.4
+      t120: 25.1
+      icir120: 1.574
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'false'
+    chip_concentration:
+      n_days: 365
+      win_rate: 0.844
+      crowd_proxy: 86.0
+      t120: 16.6
+      icir120: 1.562
+      f3_family: F10 chip_concentration族
+      style_exposed: partial
+    lhb_jg_cnt_20:
+      n_days: 365
+      win_rate: 0.945
+      crowd_proxy: 60.8
+      t120: 27.7
+      icir120: 1.516
+      f3_family: F3 lhb_jg_cnt_20族
+      style_exposed: 'false'
+    limup_ex_ret_20:
+      n_days: 365
+      win_rate: 0.907
+      crowd_proxy: 80.3
+      t120: 20.0
+      icir120: 1.473
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'false'
+    shebao_chg_pct:
+      n_days: 363
+      win_rate: 0.876
+      crowd_proxy: 55.1
+      t120: 22.5
+      icir120: 1.428
+      f3_family: F4 shebao_chg_pct族
+      style_exposed: 'true'
+    shebao_chg:
+      n_days: 365
+      win_rate: 0.915
+      crowd_proxy: 59.2
+      t120: 22.6
+      icir120: 1.389
+      f3_family: F4 shebao_chg_pct族
+      style_exposed: 'true'
+    limit_up_turn:
+      n_days: 364
+      win_rate: 0.907
+      crowd_proxy: 57.7
+      t120: 25.1
+      icir120: 1.368
+      f3_family: F2 limup_ex_5族
+      style_exposed: unknown
+    alpha003:
+      n_days: 365
+      win_rate: 0.751
+      crowd_proxy: 47.4
+      t120: 9.6
+      icir120: 1.165
+      f3_family: F5 alpha003族
+      style_exposed: partial
+    alpha015:
+      n_days: 365
+      win_rate: 0.819
+      crowd_proxy: 62.2
+      t120: 15.5
+      icir120: 1.079
+      f3_family: F6 alpha015族
+      style_exposed: partial
+    alpha006:
+      n_days: 365
+      win_rate: 0.742
+      crowd_proxy: 63.0
+      t120: 9.8
+      icir120: 1.068
+      f3_family: F5 alpha003族
+      style_exposed: 'false'
+    consec_limit_up:
+      n_days: 365
+      win_rate: 0.868
+      crowd_proxy: 66.6
+      t120: 18.8
+      icir120: 1.007
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'false'
+    limit_up_flag:
+      n_days: 365
+      win_rate: 0.868
+      crowd_proxy: 66.6
+      t120: 18.8
+      icir120: 1.006
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'false'
+    alpha050:
+      n_days: 365
+      win_rate: 0.795
+      crowd_proxy: 51.5
+      t120: 14.6
+      icir120: 0.983
+      f3_family: F6 alpha015族
+      style_exposed: partial
+    o2c_sum_20:
+      n_days: 365
+      win_rate: 0.836
+      crowd_proxy: 58.6
+      t120: 18.2
+      icir120: 0.881
+      f3_family: F7 o2c_sum_20族
+      style_exposed: 'false'
+    consec_limit_down:
+      n_days: 363
+      win_rate: 0.846
+      crowd_proxy: 62.5
+      t120: 16.3
+      icir120: 0.874
+      f3_family: F8 consec_limit_down族
+      style_exposed: 'false'
+    limit_down_flag:
+      n_days: 363
+      win_rate: 0.846
+      crowd_proxy: 62.8
+      t120: 16.3
+      icir120: 0.872
+      f3_family: F8 consec_limit_down族
+      style_exposed: 'false'
+    turn_std20:
+      n_days: 365
+      win_rate: 0.718
+      crowd_proxy: 66.8
+      t120: 9.0
+      icir120: 0.798
+      f3_family: F2 limup_ex_5族
+      style_exposed: partial
+    vol_contract:
+      n_days: 365
+      win_rate: 0.701
+      crowd_proxy: 70.1
+      t120: 12.6
+      icir120: 0.716
+      f3_family: F2 limup_ex_5族
+      style_exposed: partial
+    vol_curvature:
+      n_days: 365
+      win_rate: 0.701
+      crowd_proxy: 69.6
+      t120: 12.7
+      icir120: 0.714
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'false'
+    alpha044:
+      n_days: 365
+      win_rate: 0.701
+      crowd_proxy: 56.7
+      t120: 8.6
+      icir120: 0.677
+      f3_family: F6 alpha015族
+      style_exposed: 'false'
+    open_gap:
+      n_days: 365
+      win_rate: 0.775
+      crowd_proxy: 59.7
+      t120: 11.2
+      icir120: 0.6
+      f3_family: F9 open_gap族
+      style_exposed: 'false'
+    turnover:
+      n_days: 365
+      win_rate: 0.663
+      crowd_proxy: 64.7
+      t120: 5.9
+      icir120: 0.578
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'false'
+    sentiment:
+      n_days: 365
+      win_rate: 0.732
+      crowd_proxy: 61.1
+      t120: 13.5
+      icir120: 0.565
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'false'
+    max_ret20:
+      n_days: 365
+      win_rate: 0.652
+      crowd_proxy: 56.7
+      t120: 8.7
+      icir120: 0.559
+      f3_family: F2 limup_ex_5族
+      style_exposed: 'true'
+low_turnover_monitor:
+  factor: turn_mid_prox
+  minimum_icir: 0.5
+  minimum_recent_ic: 0
+  replacement_note: turnover / turn_std20（F3 同族）

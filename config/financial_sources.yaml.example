@@ -1,0 +1,23 @@
+# Free financial statements. These contain provider's latest statement version,
+# not reconstructed original vintages. Never join finance_quality.pub_date.
+native:
+  source: financials_ts
+  # 原生采集器需记录完整分页/批次数量，结构与financials_pit_downloads一致。
+  # 仅有某季一行财报不代表全季下载完整；缺该证据则窗口回测阻断。
+  manifest_table: financials_ts_downloads
+  revision_policy: provider_ann_date
+eastmoney_income:
+  endpoint: https://datacenter-web.eastmoney.com/api/data/v1/get
+  report_name: RPT_DMSK_FN_INCOME
+  source: eastmoney_income_latest_notice
+  security_type: '058001001'
+  page_size: 2000
+  max_pages_per_period: 20
+  max_periods: 32
+  workers: 4
+  request_timeout_seconds: 15
+  total_timeout_seconds: 240
+  max_response_bytes: 8000000
+  history_years_before_start: 2
+  # Current snapshots omit superseded historical versions. Keep this warning.
+  revision_policy: latest_statement_notice_no_original_vintage_recovery

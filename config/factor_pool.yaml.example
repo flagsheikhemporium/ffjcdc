@@ -1,0 +1,31 @@
+# 因子池调度/子进程边界；本地覆盖写 factor_pool.yaml。
+# 兼容旧部署：params.yaml 的 factor_pool 同名键优先，评分公式不在此修改。
+enabled: true
+thresholds:
+  active: 65
+  candidate: 40
+fetch_on_sched: true
+evaluate_on_sched: true
+daily_eval_limit: 1
+daily_eval_sample_limit: 500
+evaluation_timeout_seconds: 1800
+diagnostic_tail_chars: 1500
+# 保留原评价区间；产物会记录实际使用区间，不能以产物生成时间冒充数据时间。
+evaluation_period:
+  start: '2020-01-01'
+  end: '2025-12-31'
+ts_eval_start: '2015-01'
+family_categories:
+  价值: value
+  成长: growth
+  质量: fundamental_lowfreq
+  量价: kline
+  情绪: short_term
+  反转动量: a_share_alpha
+  资金: institution
+  政策: policy
+  行业: industry
+  筹码: chip
+  流动性: liquidity
+  动量: momentum
+  其他: other

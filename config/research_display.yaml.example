@@ -1,0 +1,28 @@
+# Research display classifications only; these labels do not authorize a trade.
+version: 1
+factor_rating:
+  strong_above: 55
+  weak_below: 48
+  chip_above: 52
+  labels:
+    strong: 强
+    neutral: 中性
+    weak: 弱
+    unavailable: 待核验
+# Shared with timing_system.evaluate; retain the established scoring weights.
+timing_dims:
+  政策: {weight: 0.40, color: '#2563eb'}
+  宏观: {weight: 0.25, color: '#7c3aed'}
+  情绪: {weight: 0.20, color: '#0891b2'}
+  宽度: {weight: 0.15, color: '#ea580c'}
+style_colors:
+  低波: '#16a34a'
+  动量: '#dc2626'
+  反转: '#2563eb'
+  质量: '#8b5cf6'
+  价值: '#f59e0b'
+tech_dims:
+  短线表现: {color: '#2563eb', weight: 40}
+  止损安全: {color: '#16a34a', weight: 30}
+  情绪: {color: '#ea580c', weight: 20}
+  龙虎榜: {color: '#7c3aed', weight: 10}

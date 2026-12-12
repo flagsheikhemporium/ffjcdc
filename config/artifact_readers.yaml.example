@@ -1,0 +1,15 @@
+# API产物读取策略。文件不可用/损坏/过期均附带_meta，不伪装为真实空池。
+max_age_hours: 48
+sources:
+  # Decisions are durable events; absence of a new decision is not stale data.
+  logs/deck_decisions_*.json: {fixed: deck_decisions.json, max_age_hours: null}
+  logs/deck_decisions.json: {max_age_hours: null}
+  logs/pitch_v2_*.json: {fixed: pitch_v2.json}
+  logs/tech_pitch_*.json: {fixed: tech_pitch.json}
+  logs/opp_pool_*.json: {fixed: opportunity_pool.json}
+  logs/pitch_track_pool_*.json: {fixed: pitch_track_pool.json}
+  output/daily_signal_*.json: {fixed: daily_signal.json}
+  output/timing_system_*.json: {fixed: timing_system.json}
+  report/data_audit_report_*.json: {fixed: data_audit_report.json}
+  report/factor_pool_report_enhanced_*.json: {max_age_hours: 168}
+  output/因子档案_2*.json: {max_age_hours: 168}

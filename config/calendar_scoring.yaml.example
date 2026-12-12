@@ -1,0 +1,11 @@
+# 月历评分的唯一来源；扫描和API均按数据日调用，不按运行当天回填历史。
+# 以下为原有规则迁移，未新增或重新证明收益结论。
+version: calendar-month-v1
+neutral_note: 当前月份无已配置加减分
+months:
+  '2': {bonus: 5, label: 2月春季躁动, note: 原CAL月历规则；历史统计未在本次重新复核}
+  '11': {bonus: 5, label: 11月Q4核心, note: 原CAL月历规则；历史统计未在本次重新复核}
+  '10': {bonus: 3, label: 10月Q4起始, note: 原CAL月历规则；历史统计未在本次重新复核}
+  '1': {bonus: -5, label: 1月弱月, note: 原CAL月历规则；历史统计未在本次重新复核}
+  '4': {bonus: -5, label: 4月弱月, note: 原CAL月历规则；历史统计未在本次重新复核}
+  '12': {bonus: -5, label: 12月弱月, note: 原CAL月历规则；历史统计未在本次重新复核}

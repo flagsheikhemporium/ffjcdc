@@ -1,0 +1,48 @@
+# Private independent reference evidence only. Never read bars to infer a census.
+coverage:
+  start: '2019-01-01'
+  end: null
+required_markets: [SH, SZ, BJ]
+security_types: [A]
+active_directories:
+  - market: SH
+    file: reference/active_universe_SH.json
+  - market: SZ
+    file: reference/active_universe_SZ.json
+  - market: BJ
+    file: reference/active_universe_BJ.json
+termination_file: delisted_list.csv
+termination_manifest: reference/delisted_manifest.json
+calendar_file: reference/trade_calendar.json
+calendar_source_registry: reference_data
+candidate_file: reference/historical_universe_candidates.json
+report_file: reference/historical_reference_audit.json
+# Optional independently acquired full-history source, never the candidate file.
+# Requires status=verified, evidence_type=complete_listing_event_history,
+# independent_of_prices=true, complete_listing_history=true,
+# complete_code_history=true, coverage_start/end, markets, sources and securities.
+# Each source needs source/raw_sha256/raw_file (real bytes under the private cache).
+# Each security needs code/real listed_date/delisted_date/null and matching source.
+# Unsupported duplicate-code listing intervals are rejected, not flattened.
+independent_census_file: null
+verified_census_file: reference/historical_universe.json
+historical_limitations:
+  - 北交所当前目录可能保留精选层挂牌日期；不能直接当作北交所上市日期，需原始平移/上市事件
+  - 当前北交所920证券代码不能自动代表历史旧代码；需官方代码切换映射与生效日期
+# Official evidence leads; links are discovery pointers, not completeness claims.
+evidence_sources:
+  - id: bse_market_inception
+    documentation: https://www.bse.cn/company/introduce.html
+    evidence_needed: 原件确认2021-11-15开市及精选层平移证券清单
+  - id: bse_market_holidays
+    documentation: https://www.bse.cn/disclosure/Rest_arrangement.html
+    evidence_needed: 回测每年官方开休市通知与临时停市补充，不从沪深日历推定北交所范围
+  - id: bse_code_mapping
+    documentation: https://www.bseinfo.net/service/code_mapping.html
+    evidence_needed: 完整新旧代码对照、试点与其余证券的实际切换生效日，保留精选层挂牌日语义
+  - id: tushare_original_income
+    documentation: https://tushare.pro/document/2?doc_id=33
+    evidence_needed: report_type=5等历史调整前版本、f_ann_date、update_flag及完整分页；需核验权限与真实版本覆盖
+  - id: original_financial_announcements
+    documentation: https://www.cninfo.com.cn/
+    evidence_needed: 按证券/报告期完整原始公告、修订版本、真实披露时间、原件SHA256及分页完整清单

@@ -1,0 +1,3 @@
+# 全站健康扫描的展示规则；本地可用 health_scan.yaml 动态覆盖。
+freshness:
+  max_age_hours: 26

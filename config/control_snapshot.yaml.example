@@ -1,0 +1,44 @@
+# 控制台快照仅汇总来源，不计算第二套买入推荐；不可用字段必须显式披露。
+session_filters:
+  exclude_titles: ['如何实现笔记本关屏不关机', '基本面研究员 (1)']
+sections:
+  - key: pitch
+    label: L2 候选卡
+    provider: pitch
+    source: /api/pitch_v2
+    collection: pitch
+    limit: 30
+    fields: [{key: code, label: 代码}, {key: name, label: 名称}, {key: score, label: 评分}, {key: risk_level, label: 风险等级}, {key: tier, label: 层级}]
+  - key: holdings
+    label: 当前持仓
+    provider: holdings
+    source: /api/live/holdings
+    collection: position_risk.per_stock
+    limit: 30
+    fields: [{key: code, label: 代码}, {key: name, label: 名称}]
+  - key: regime
+    label: 择时
+    provider: regime
+    source: /api/regime
+    fields: [{key: level, label: 档位}, {key: score, label: 评分}]
+  - key: pool
+    label: 机会池
+    provider: pool
+    source: /api/pool
+    collections: [opportunities, items, pool]
+    limit: 15
+    fields: [{key: code, label: 代码}, {key: name, label: 名称}, {key: otype_name, label: 类型}, {key: score, label: 评分}]
+  - key: strong_hits
+    label: 因子强共识
+    provider: strong_hits
+    source: /api/live/strong_hits
+    collections: [hits, strong_hits]
+    limit: 10
+    fields: [{key: code, label: 代码}, {key: name, label: 名称}, {key: hits, label: 命中因子数}]
+  - key: turnlow
+    label: turn_low 防守池
+    provider: turnlow
+    source: /api/live/turnlow_top
+    collections: [top, entries, list]
+    limit: 10
+    fields: [{key: code, label: 代码}, {key: name, label: 名称}]

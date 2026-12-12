@@ -1,0 +1,77 @@
+# 策略目录与声明式扩展；本地 strategies.yaml 覆盖本模板。
+strategies:
+  tech3:
+    name: 技术三因子
+    category: 策略
+    instant: true
+    desc: rps_120 反转 + lowvol_60 反转 + near_high_250 正向，月频 TopN 等权，T+1 开盘执行
+    factors:
+      - rps_120
+      - lowvol_60
+      - near_high_250
+    defaults:
+      topn: 5
+      stocks: 300
+    rebalance: M
+    factor_list:
+      - name: rps_120
+        sign: -1
+      - name: lowvol_60
+        sign: -1
+      - name: near_high_250
+        sign: 1
+  script1:
+    name: 大市值三因子
+    category: 复刻
+    instant: true
+    desc: 营收增长率 + 市值 + Beta（高增长大市值高Beta），月频 TopN 等权，T+1 开盘执行
+    factors:
+      - 营收增长率
+      - 市值
+      - Beta
+    defaults:
+      topn: 5
+      stocks: 300
+    rebalance: M
+  turn_low:
+    name: 低换手防御
+    category: 策略
+    instant: true
+    desc: 20 日均换手截面最低 top20% 等权（约 1100 只），40 交易日调仓，T+1 执行，无止损无择时（防守主方案）
+    factors:
+      - turn_20d
+    defaults:
+      topn: 20
+      stocks: 300
+    rebalance: 40
+    top_pct: 0.2
+  factor_all:
+    name: 因子全量回测
+    category: 因子
+    instant: false
+    desc: 外包因子池技术面因子逐个 top10% 季度调仓全量回测（批处理 ~1-3 分钟，结果入归档）
+    factors:
+      - tech 因子族
+    defaults:
+      topn: 10
+      stocks: 300
+    rebalance: Q
+extra: {}
+
+# 声明式扩展示例（复制到本地文件 extra 段后启用）：
+# extra:
+#   lowvol_defense:
+#     name: 低波防守单因子
+#     category: 策略
+#     instant: true
+#     desc: 声明式策略示例：lowvol_60 反转单因子（外部配置注册，零代码）
+#     factors:
+#       - lowvol_60
+#     factor_list:
+#       - name: lowvol_60
+#         sign: -1
+#     defaults:
+#       topn: 10
+#       stocks: 300
+#     rebalance: M
+#
